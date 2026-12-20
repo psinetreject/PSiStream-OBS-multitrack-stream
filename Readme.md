@@ -1,87 +1,105 @@
-# Second audio track for any streaming service
+# Second audio track for OBS Studio
 
-An OBS script that sends a second audio track alongside your stream, the way Twitch's
-"VOD Track" option does, but for any service.
+Keep music in your live stream while sending a second mix with just your voice, game audio, and alerts. This Lua script adds a second AAC audio track to compatible OBS streaming outputs, including setups where OBS hides the **Twitch VOD Track** option.
 
-This is a fork of [OBS-multitrack-stream](https://github.com/ratwithacompiler/OBS-multitrack-stream)
-by RatWithAShotgun, updated for current OBS and generalised past Twitch.
+[Download the Lua script](https://raw.githubusercontent.com/psinetreject/PSiStream-OBS-multitrack-stream/master/src/psistream-second-audio-track.lua) · [View the source](https://github.com/psinetreject/PSiStream-OBS-multitrack-stream/blob/master/src/psistream-second-audio-track.lua) · [Check your setup](#check-your-setup)
 
-## Why it exists
+## Do you need the script?
 
-OBS has a built-in VOD track, but the checkbox only appears when the selected service is
-literally named "Twitch", or when the service is Custom and a hidden user-config flag
-(`EnableCustomServerVodTrack`) is set. That gate lives in the settings screen
-(`UpdateVodTrackSetting` in `frontend/settings/OBSBasicSettings_Stream.cpp`), not in the
-streaming code: `obs_output_set_audio_encoder` has no idea which service you are using.
+- **OBS already shows Twitch VOD Track.** Use the built-in option. If you installed this script, stop streaming and remove it from **Tools → Scripts** before using the built-in track. Leaving the script loaded with **Enabled** unchecked can clear the second audio slot when you start streaming.
+- **Your selected service hides the option.** Use this script if your streaming output and destination support a second audio track. Check with your relay or platform to see what it does with that track.
+- **You use Enhanced Broadcasting or Multitrack Video.** Support is unconfirmed. OBS uses a different output for this mode, which may replace the audio configuration during startup.
 
-So any service that is listed in OBS by name, rather than configured as Custom, loses the
-option. This script attaches the encoder directly and gives it back.
+The script works independently of PSiStream. You need an OBS Studio build with Lua scripting support. It was written against OBS Studio 32.2.
 
-The practical use is a music-free mix. Put your music on its own source, exclude it from
-one OBS track, and send that track as the second one so a destination that mutes copyrighted
-audio has something clean to fall back on.
+## Install the script
 
-## Status
+1. Stop streaming before changing your setup.
+2. Right-click [psistream-second-audio-track.lua](https://raw.githubusercontent.com/psinetreject/PSiStream-OBS-multitrack-stream/master/src/psistream-second-audio-track.lua) and choose **Save link as**. Keep the `.lua` extension and save the file somewhere permanent.
+3. In OBS Studio, open **Tools → Scripts**, click **+**, and select the file.
+4. Select the script in the list. On the right, leave **Enabled** checked and choose the OBS track that carries your second mix. The default is **Track 2**.
 
-The plain RTMP path is straightforward: the script attaches an AAC encoder at output audio
-index 1 before the stream starts.
+OBS loads the file from the location you selected. If you move or rename it, add it again.
 
-Enhanced Broadcasting is the open question. In that mode OBS does not use the ordinary RTMP
-output, it uses a multitrack video output that builds its own audio configuration, and
-whether an encoder attached here survives that path is not yet confirmed. The script logs
-the output id and reads index 1 back after attaching, so you can see the answer in the
-Script Log rather than guess. If you run it that way, the log lines are the thing to report.
+## Set up a music-free mix
 
-If OBS already offers you the VOD Track checkbox, use that instead and leave this script
-disabled. Running both means the script overwrites what OBS set up, which is not a
-combination this has been built for.
+This example uses **Track 1** for live viewers and **Track 2** for the mix you want saved in a Twitch VOD.
 
-## Installation
+In OBS, open **Edit → Advanced Audio Properties**. Clear **Active Sources Only** to include sources from other scenes. Set the track checkboxes like this.
 
-1. Download [`psistream-second-audio-track.lua`](https://raw.githubusercontent.com/psinetreject/PSiStream-OBS-multitrack-stream/master/src/psistream-second-audio-track.lua)
-   (right click, save as) and put it somewhere it will stay. If the file is moved or renamed
-   after you add it, OBS drops it and you have to add it again.
-2. In OBS, go to `Tools` then `Scripts`.
-3. Click the `+` button at the bottom left and select the file.
-4. The script settings appear on the right.
+| Audio source | Track 1 · Live | Track 2 · VOD |
+| --- | :---: | :---: |
+| Microphone | ✓ | ✓ |
+| Game audio | ✓ | ✓ |
+| Alerts | ✓ | ✓ |
+| Music | ✓ | Leave unchecked |
 
-Requires an OBS build with Lua scripting. Written against OBS 32.2, using only the obslua
-frontend and encoder calls, which have been stable for many releases.
+**Music needs its own audio source.** If Desktop Audio captures both the game and your music player, OBS cannot separate them with track checkboxes. Capture them separately and check that Desktop Audio isn't adding the music back into Track 2.
 
-## Settings
+For examples using Voicemeeter, GoXLR, or a two-PC setup with NDI, see the [original project's audio routing guide](https://github.com/ratwithacompiler/OBS-multitrack-stream#readme).
 
-| Setting | Default | Notes |
-|---|---|---|
-| Enabled | on | Turn it off to leave the second track alone entirely. |
-| Clean-mix audio track (1-6) | 2 | The OBS track carrying the mix you want sent as the second track. Track 1 is your main stream audio, so 2 is the usual choice. |
-| Bitrate (kbps) | 160 | 60 to 320. 160 matches the OBS default for streams. |
+## Check your setup
 
-**It has to be enabled before you go live.** The track is attached as the stream starts, and
-nothing you change during a live stream takes effect until the next one.
+Starting a stream can send it to your audience. Use a private test destination if you want to rehearse. On PSiStream, use **Pre-flight check → Test privately** and confirm all destinations are disabled before starting OBS.
 
-## Choosing what goes on the track
+1. Open **Tools → Scripts → Script Log**.
+2. Start streaming to your test destination. Look for these lines with the default settings.
 
-Anything you want to exclude has to be its own source in OBS. If game, browser and music
-audio all arrive through a single Desktop Audio Capture, OBS has nothing to separate.
+   ```text
+   created encoder on OBS track 2 at 160 kbps
+   attached: index 1 now holds PSISTREAM_SECOND_AUDIO_V1
+   ```
 
-Open `Edit` then `Advanced Audio Properties` and untick the sources you want left off your
-chosen track. Untick "Active Sources Only" so sources from other scenes are not hidden from
-the list.
+3. Check the receiving end. The log confirms that OBS attached the encoder at startup. Your relay or platform determines whether it receives and uses the second mix. A private PSiStream rehearsal checks the incoming stream only.
+4. Stop the test stream before re-enabling any public destinations. To verify Twitch playback, check a new VOD after your next broadcast. Listen for a moment where both music and speech were audible live. You should hear the speech alone if those were the only two sources.
 
-The original project's README has worked examples for splitting audio with Voicemeeter, a
-GoXLR, or a two PC setup with NDI, and they all still apply:
-[upstream Readme](https://github.com/ratwithacompiler/OBS-multitrack-stream#readme).
+## Multistreaming with PSiStream
 
-## Checking that it worked
+[PSiStream](https://psistream.com/) can relay one OBS stream to Twitch, YouTube, Kick, and custom RTMP destinations. For example, you can send Twitch both mixes and select **Use Audio Track 2** for a YouTube destination that should receive only the music-free mix.
 
-Open `Tools` then `Scripts` and look at the Script Log. Going live should give you the
-output id, then either the name of the encoder sitting at index 1, or a warning that index 1
-read back empty, which means that output refused the second track.
+If you follow the standard PSiStream setup and OBS shows the built-in Twitch VOD Track option, you can skip this script.
 
-## Credit and license
+- [Set up your first multistream and run a private rehearsal](https://psistream.com/docs#first-multistream)
+- [Configure Twitch VOD audio in OBS with screenshots](https://psistream.com/guides/keep-twitch-vods-unmuted)
 
-Original work copyright (C) 2020 by RatWithAShotgun,
-[OBS-multitrack-stream](https://github.com/ratwithacompiler/OBS-multitrack-stream).
-Modified in 2026 by PSiStream LLC. The changes are listed at the top of the script.
+## Script settings
 
-GPL-2.0-or-later, the same license as the original. See [LICENSE](LICENSE).
+| Setting | Default | What it controls |
+| --- | --- | --- |
+| Enabled | On | Attaches the second encoder at startup. When off, the loaded script clears the second audio slot at startup. |
+| Clean-mix audio track (1-6) | 2 | Selects which OBS mixer track feeds the second encoder. |
+| Bitrate (kbps) | 160 | Sets the AAC bitrate for the second mix, from 60 to 320 kbps. |
+
+Changes to these settings take effect the next time you start streaming.
+
+## Troubleshooting
+
+### Why does the log say index 1 when I selected Track 2?
+
+OBS numbers output slots from zero. Index 1 is the second audio slot. The track you select in the script determines which mix feeds that slot.
+
+### What does “index 1 reads back EMPTY” mean?
+
+OBS returned an empty slot immediately after the script tried to attach the encoder. Check the preceding `streaming output id` line. If you're using Enhanced Broadcasting, try a private test with standard RTMP output to isolate the issue. If you report a problem, include your OBS version, output ID, and relevant script warnings. Remove any stream keys or private URLs first.
+
+### Why do both mixes sound the same?
+
+Confirm that the script's **Clean-mix audio track** matches the column you edited in **Advanced Audio Properties**. Check for duplicate audio capture, especially music picked up by both an application source and Desktop Audio.
+
+### Can this restore audio in an existing VOD?
+
+No. The script changes the audio you send on future broadcasts. It cannot restore past audio or guarantee that a platform will leave a recording unmuted.
+
+## How it works
+
+OBS controls VOD track visibility in `UpdateVodTrackSetting` in `frontend/settings/OBSBasicSettings_Stream.cpp`. The built-in control can also appear for a Custom service when the hidden `EnableCustomServerVodTrack` flag is set.
+
+On `OBS_FRONTEND_EVENT_STREAMING_STARTING`, the script creates an `ffmpeg_aac` encoder for the selected mixer track, attaches it using `obs_output_set_audio_encoder`, and reads back the second output slot for diagnostics. It keeps a reference to the encoder until the stream stops, then detaches and releases it.
+
+## Credits and license
+
+Fork of [OBS-multitrack-stream](https://github.com/ratwithacompiler/OBS-multitrack-stream) by RatWithAShotgun.
+
+Original work © 2020 RatWithAShotgun. Modified in 2026 by PSiStream LLC. The script header lists the changes.
+
+Licensed under [GPL-2.0-or-later](https://github.com/psinetreject/PSiStream-OBS-multitrack-stream/blob/master/LICENSE).
