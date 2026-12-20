@@ -21,6 +21,8 @@ The script works independently of PSiStream. You need an OBS Studio build with L
 
 OBS loads the file from the location you selected. If you move or rename it, add it again.
 
+![PSiStream second audio track settings in OBS Studio](images/obs-script-settings.png)
+
 ## Set up a music-free mix
 
 This example uses **Track 1** for live viewers and **Track 2** for the mix you want saved in a Twitch VOD.
@@ -33,6 +35,8 @@ In OBS, open **Edit → Advanced Audio Properties**. Clear **Active Sources Only
 | Game audio | ✓ | ✓ |
 | Alerts | ✓ | ✓ |
 | Music | ✓ | Leave unchecked |
+
+![OBS Advanced Audio Properties showing which sources feed each audio track](images/obs-audio-routing.png)
 
 **Music needs its own audio source.** If Desktop Audio captures both the game and your music player, OBS cannot separate them with track checkboxes. Capture them separately and check that Desktop Audio isn't adding the music back into Track 2.
 
@@ -52,6 +56,8 @@ Starting a stream can send it to your audience. Use a private test destination i
 
 3. Check the receiving end. The log confirms that OBS attached the encoder at startup. Your relay or platform determines whether it receives and uses the second mix. A private PSiStream rehearsal checks the incoming stream only.
 4. Stop the test stream before re-enabling any public destinations. To verify Twitch playback, check a new VOD after your next broadcast. Listen for a moment where both music and speech were audible live. You should hear the speech alone if those were the only two sources.
+
+![OBS Script Log showing the second audio track setup](images/obs-script-log.png)
 
 ## Multistreaming with PSiStream
 
